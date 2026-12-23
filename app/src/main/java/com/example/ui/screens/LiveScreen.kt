@@ -75,8 +75,10 @@ import com.example.ui.theme.TextSecondary
 @Composable
 fun LiveScreen(
     viewModel: MainViewModel,
-    onRequestMicAndListen: () -> Unit
+    onRequestMicAndListen: () -> Unit,
+    onOpenModels: () -> Unit
 ) {
+    val settings by viewModel.settings.collectAsStateWithLifecycle()
     val state by viewModel.assistantState.collectAsStateWithLifecycle()
     val transcript by viewModel.voice.partialTranscript.collectAsStateWithLifecycle()
     val response by viewModel.orchestrator.streamingResponse.collectAsStateWithLifecycle()
@@ -122,6 +124,52 @@ fun LiveScreen(
                             else -> ElectricCyan
                         }
                     )
+                }
+            }
+        }
+
+        if (!viewModel.isFirebaseConfigured && settings.activePlannerProviderId == "gemini_builtin") {
+            item {
+                Surface(
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(14.dp),
+                    color = AmberCaution.copy(alpha = 0.12f),
+                    border = BorderStroke(1.dp, AmberCaution.copy(alpha = 0.45f))
+                ) {
+                    Column(
+                        modifier = Modifier.padding(14.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        Text(
+                            "Built-in Gemini isn't bundled in this APK",
+                            style = MaterialTheme.typography.titleMedium,
+                            color = AmberCaution
+                        )
+                        Text(
+                            "Switch to Demo Mode for offline testing, or configure your own provider in AI Models.",
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = TextSecondary
+                        )
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Button(
+                                onClick = { viewModel.switchToDemoMode() },
+                                modifier = Modifier.height(48.dp).testTag("live_use_demo_button"),
+                                colors = ButtonDefaults.buttonColors(
+                                    containerColor = AmberCaution,
+                                    contentColor = ObsidianBg
+                                )
+                            ) {
+                                Text("Use Demo Mode")
+                            }
+                            OutlinedButton(
+                                onClick = onOpenModels,
+                                modifier = Modifier.height(48.dp).testTag("live_open_models_button"),
+                                border = BorderStroke(1.dp, ElectricCyan)
+                            ) {
+                                Text("AI Models", color = ElectricCyan)
+                            }
+                        }
+                    }
                 }
             }
         }
@@ -276,6 +324,25 @@ fun LiveScreen(
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.error
                     )
+                    if (!viewModel.isFirebaseConfigured) {
+                        Spacer(Modifier.height(8.dp))
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            OutlinedButton(
+                                onClick = { viewModel.switchToDemoMode() },
+                                modifier = Modifier.height(48.dp),
+                                border = BorderStroke(1.dp, AmberCaution)
+                            ) {
+                                Text("Use Demo Mode", color = AmberCaution)
+                            }
+                            OutlinedButton(
+                                onClick = onOpenModels,
+                                modifier = Modifier.height(48.dp),
+                                border = BorderStroke(1.dp, ElectricCyan)
+                            ) {
+                                Text("Open AI Models", color = ElectricCyan)
+                            }
+                        }
+                    }
                 }
             }
         }

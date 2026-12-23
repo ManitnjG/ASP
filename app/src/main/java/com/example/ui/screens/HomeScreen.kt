@@ -188,6 +188,52 @@ fun HomeScreen(
             }
         }
 
+        if (!viewModel.isFirebaseConfigured && settings.activePlannerProviderId == "gemini_builtin") {
+            item {
+                Surface(
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(14.dp),
+                    color = AmberCaution.copy(alpha = 0.12f),
+                    border = BorderStroke(1.dp, AmberCaution.copy(alpha = 0.45f))
+                ) {
+                    Column(
+                        modifier = Modifier.padding(14.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        Text(
+                            "Built-in Gemini Not Bundled",
+                            style = MaterialTheme.typography.titleMedium,
+                            color = AmberCaution
+                        )
+                        Text(
+                            "Voice & text need a configured AI provider in this build. Use Demo Mode offline or add a BYOK provider.",
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = TextSecondary
+                        )
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Button(
+                                onClick = { viewModel.switchToDemoMode() },
+                                modifier = Modifier.height(48.dp).testTag("home_use_demo_button"),
+                                colors = ButtonDefaults.buttonColors(
+                                    containerColor = AmberCaution,
+                                    contentColor = ObsidianBg
+                                )
+                            ) {
+                                Text("Use Demo Mode")
+                            }
+                            OutlinedButton(
+                                onClick = onOpenModels,
+                                modifier = Modifier.height(48.dp).testTag("home_configure_models_button"),
+                                border = BorderStroke(1.dp, ElectricCyan)
+                            ) {
+                                Text("Configure Models", color = ElectricCyan)
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
         // Voice Control Deck
         item {
             StudioCard {
@@ -366,8 +412,12 @@ fun HomeScreen(
                 )
                 ReadinessCard(
                     label = "AI Engine",
-                    status = activeProvider?.lastTestStatus?.let { if (it == "OK") "Ready" else "Default" } ?: "Ready",
-                    ready = true,
+                    status = when {
+                        !viewModel.isFirebaseConfigured && settings.activePlannerProviderId == "gemini_builtin" -> "Setup"
+                        activeProvider?.lastTestStatus == "OK" -> "Ready"
+                        else -> "Default"
+                    },
+                    ready = viewModel.isFirebaseConfigured || settings.activePlannerProviderId != "gemini_builtin",
                     icon = Icons.Rounded.SmartToy,
                     onClick = onOpenModels,
                     modifier = Modifier.weight(1f)

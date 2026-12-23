@@ -230,6 +230,13 @@ class AgentOrchestrator(
         _state.value = AssistantState.LISTENING
     }
 
+    fun clearError() {
+        _lastError.value = null
+        if (_state.value == AssistantState.ERROR) {
+            _state.value = AssistantState.IDLE
+        }
+    }
+
     fun setSpeaking(speaking: Boolean) {
         if (_state.value == AssistantState.IDLE || _state.value == AssistantState.SPEAKING) {
             _state.value = if (speaking) AssistantState.SPEAKING else AssistantState.IDLE

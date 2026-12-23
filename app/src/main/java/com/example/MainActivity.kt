@@ -401,7 +401,8 @@ private fun FreefallApp(
                         composable(Routes.LIVE) {
                             LiveScreen(
                                 viewModel = viewModel,
-                                onRequestMicAndListen = requestMicAndListen
+                                onRequestMicAndListen = requestMicAndListen,
+                                onOpenModels = { navController.navigate(Routes.MODELS) }
                             )
                         }
                         composable(Routes.SCREEN) {

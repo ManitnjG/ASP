@@ -52,6 +52,8 @@ class MainViewModel(
     val voice = container.voiceManager
     val orchestrator = container.orchestrator
 
+    val isFirebaseConfigured: Boolean = FirebaseApp.getApps(application).isNotEmpty()
+
     val settings: StateFlow<FreefallSettings> = prefs.settings
         .stateIn(viewModelScope, SharingStarted.Eagerly, FreefallSettings())
 
@@ -374,8 +376,26 @@ class MainViewModel(
         }
     }
 
+    fun clearLastError() = orchestrator.clearError()
+
+    fun switchToDemoMode() {
+        viewModelScope.launch {
+            prefs.update {
+                it.copy(
+                    activePlannerProviderId = ProviderType.DEMO.id,
+                    activeDecisionProviderId = ProviderType.DEMO.id
+                )
+            }
+            orchestrator.clearError()
+            _statusBanner.value = "Switched to Demo Mode (Simulated offline sandbox)."
+        }
+    }
+
     fun setPlannerProvider(providerId: String) {
-        viewModelScope.launch { prefs.update { it.copy(activePlannerProviderId = providerId) } }
+        viewModelScope.launch {
+            prefs.update { it.copy(activePlannerProviderId = providerId) }
+            orchestrator.clearError()
+        }
     }
 
     fun setDecisionProvider(providerId: String) {

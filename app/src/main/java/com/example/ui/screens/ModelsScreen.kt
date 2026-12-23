@@ -84,7 +84,15 @@ fun ModelsScreen(
                 }
                 Column {
                     Text("AI Models & Providers", style = MaterialTheme.typography.headlineMedium, color = TextPrimary)
-                    Text("Built-in Gemini works without an API key. Optional BYOK keys are Keystore-encrypted.", style = MaterialTheme.typography.bodyMedium, color = TextSecondary)
+                    Text(
+                        text = if (viewModel.isFirebaseConfigured) {
+                            "Built-in Gemini works without an API key. Optional BYOK keys are Keystore-encrypted."
+                        } else {
+                            "Firebase isn't bundled in this build. Configure a BYOK provider (encrypted) or select Demo Mode."
+                        },
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = TextSecondary
+                    )
                 }
             }
         }
@@ -112,6 +120,7 @@ fun ModelsScreen(
                 isPlanner = settings.activePlannerProviderId == config.providerId,
                 isDecision = settings.activeDecisionProviderId == config.providerId,
                 isTesting = testingId == config.providerId,
+                isFirebaseConfigured = viewModel.isFirebaseConfigured,
                 onSetPlanner = { viewModel.setPlannerProvider(config.providerId) },
                 onSetDecision = { viewModel.setDecisionProvider(config.providerId) },
                 onSave = { updated, plainKey -> viewModel.saveProviderConfig(updated, plainKey) },
@@ -129,6 +138,7 @@ private fun ProviderConfigCard(
     isPlanner: Boolean,
     isDecision: Boolean,
     isTesting: Boolean,
+    isFirebaseConfigured: Boolean,
     onSetPlanner: () -> Unit,
     onSetDecision: () -> Unit,
     onSave: (ProviderConfigEntity, String?) -> Unit,
@@ -152,23 +162,29 @@ private fun ProviderConfigCard(
                 Text(config.displayName, style = MaterialTheme.typography.titleMedium, color = TextPrimary)
                 Text(
                     text = when (type) {
-                        ProviderType.GEMINI_BUILTIN -> "Firebase AI Logic • No API key needed"
+                        ProviderType.GEMINI_BUILTIN -> if (isFirebaseConfigured) {
+                            "Firebase AI Logic • No API key needed"
+                        } else {
+                            "Requires google-services.json at build time"
+                        }
                         ProviderType.DEMO -> "Offline scripted sandbox • Simulated"
                         else -> if (config.encryptedApiKey.isNotBlank()) "Key stored encrypted" else if (type.requiresApiKey) "API key required" else "Local / optional key"
                     },
                     style = MaterialTheme.typography.labelSmall,
-                    color = TextSecondary
+                    color = if (type == ProviderType.GEMINI_BUILTIN && !isFirebaseConfigured) AmberCaution else TextSecondary
                 )
             }
             StatusPill(
-                label = when (config.lastTestStatus) {
-                    "OK" -> "OK ${config.lastLatencyMs}ms"
-                    "FAILED" -> "FAILED"
+                label = when {
+                    type == ProviderType.GEMINI_BUILTIN && !isFirebaseConfigured -> "NEEDS CONFIG"
+                    config.lastTestStatus == "OK" -> "OK ${config.lastLatencyMs}ms"
+                    config.lastTestStatus == "FAILED" -> "FAILED"
                     else -> "READY"
                 },
-                accentColor = when (config.lastTestStatus) {
-                    "OK" -> EmeraldVerified
-                    "FAILED" -> CrimsonStop
+                accentColor = when {
+                    type == ProviderType.GEMINI_BUILTIN && !isFirebaseConfigured -> AmberCaution
+                    config.lastTestStatus == "OK" -> EmeraldVerified
+                    config.lastTestStatus == "FAILED" -> CrimsonStop
                     else -> AmberCaution
                 }
             )
