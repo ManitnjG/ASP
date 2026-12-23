@@ -6,6 +6,12 @@ on:
     tags: [ 'v*' ]
   pull_request:
     branches: [ main, master ]
+  workflow_dispatch:
+    inputs:
+      tag_name:
+        description: 'Release tag name (e.g. v1.0.0 or latest)'
+        required: false
+        default: 'v1.0.0'
 
 permissions:
   contents: write
@@ -59,43 +65,79 @@ jobs:
             fi
           fi
 
+      - name: Resolve release metadata
+        id: meta
+        env:
+          INPUT_TAG: ${{ inputs.tag_name }}
+          REF_TYPE: ${{ github.ref_type }}
+          REF_NAME: ${{ github.ref_name }}
+        run: |
+          if [ "$REF_TYPE" = "tag" ]; then
+            TAG="$REF_NAME"
+            TITLE="Freefall Android $TAG"
+          elif [ -n "$INPUT_TAG" ]; then
+            TAG="$INPUT_TAG"
+            TITLE="Freefall Android $TAG"
+          else
+            TAG="latest"
+            TITLE="Freefall Android (Latest Build)"
+          fi
+          echo "tag=$TAG" >> "$GITHUB_OUTPUT"
+          echo "title=$TITLE" >> "$GITHUB_OUTPUT"
+
       - name: Run Unit & Robolectric Tests
         run: ./gradlew :app:testDebugUnitTest --stacktrace
 
       - name: Assemble Debug APK
         run: ./gradlew :app:assembleDebug --stacktrace
 
-      - name: Compute SHA-256 Checksum
+      - name: Package Debug APK Artifact
+        env:
+          RELEASE_TAG: ${{ steps.meta.outputs.tag }}
         run: |
           mkdir -p artifacts
-          cp app/build/outputs/apk/debug/*.apk artifacts/
-          cd artifacts && sha256sum *.apk > SHA256SUMS.txt
-
-      - name: Upload Debug APK Artifact
-        uses: actions/upload-artifact@v4
-        with:
-          name: freefall-android-debug-apk
-          path: artifacts/
+          cp app/build/outputs/apk/debug/app-debug.apk "artifacts/Freefall-Android-${RELEASE_TAG}-debug.apk"
+          (cd artifacts && sha256sum *.apk > SHA256SUMS.txt)
 
       - name: Build Signed Release APK (when keystore secret configured)
+        id: release_apk
         env:
+          RELEASE_TAG: ${{ steps.meta.outputs.tag }}
           KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
           STORE_PASSWORD: ${{ secrets.ANDROID_STORE_PASSWORD }}
           KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
         run: |
-          if [ -z "$KEYSTORE_BASE64" ]; then
-            echo "Skipping signed release APK: ANDROID_KEYSTORE_BASE64 secret not set."
+          if [ -z "$KEYSTORE_BASE64" ] || [ -z "$STORE_PASSWORD" ] || [ -z "$KEY_PASSWORD" ]; then
+            echo "Skipping signed release APK: release keystore secrets not configured."
+            echo "signed=false" >> "$GITHUB_OUTPUT"
             exit 0
           fi
           echo "$KEYSTORE_BASE64" | base64 -d > my-upload-key.jks
           KEYSTORE_PATH="$(pwd)/my-upload-key.jks" ./gradlew :app:assembleRelease --stacktrace
-          cp app/build/outputs/apk/release/*.apk artifacts/
-          cd artifacts && sha256sum *.apk > SHA256SUMS.txt
+          cp app/build/outputs/apk/release/app-release.apk "artifacts/Freefall-Android-${RELEASE_TAG}-release.apk"
+          (cd artifacts && sha256sum *.apk > SHA256SUMS.txt)
+          echo "signed=true" >> "$GITHUB_OUTPUT"
 
-      - name: Publish GitHub Release on Tag
-        if: startsWith(github.ref, 'refs/tags/v')
+      - name: Upload APK Artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: freefall-android-apks
+          path: artifacts/
+
+      - name: Publish GitHub Release
+        if: github.event_name != 'pull_request'
         uses: softprops/action-gh-release@v2
         with:
+          tag_name: ${{ steps.meta.outputs.tag }}
+          name: ${{ steps.meta.outputs.title }}
+          make_latest: 'true'
+          generate_release_notes: true
+          body: |
+            Automated Freefall Android APK build from `${{ github.sha }}`.
+
+            - Signed release APK included: **${{ steps.release_apk.outputs.signed }}**
+            - Verify integrity with `SHA256SUMS.txt`.
+            - To attach a signed release APK, configure `ANDROID_KEYSTORE_BASE64`, `ANDROID_STORE_PASSWORD`, and `ANDROID_KEY_PASSWORD` in repository secrets (and optionally `GOOGLE_SERVICES_JSON_BASE64` for Firebase/Google Sign-In).
           files: |
             artifacts/*.apk
             artifacts/SHA256SUMS.txt
