@@ -13,7 +13,6 @@ import androidx.credentials.exceptions.ClearCredentialException
 import androidx.credentials.exceptions.GetCredentialCancellationException
 import androidx.credentials.exceptions.GetCredentialException
 import androidx.credentials.exceptions.NoCredentialException
-import com.example.R
 import com.google.android.libraries.identity.googleid.GetGoogleIdOption
 import com.google.android.libraries.identity.googleid.GetSignInWithGoogleOption
 import com.google.android.libraries.identity.googleid.GoogleIdTokenCredential
@@ -29,6 +28,13 @@ import kotlinx.coroutines.tasks.await
 import kotlinx.coroutines.withContext
 
 private const val AUTH_TAG = "Auth"
+private const val WEB_CLIENT_ID_RES = "default_web_client_id"
+
+private fun resolveWebClientId(context: Context): String? {
+    val resId = context.resources.getIdentifier(WEB_CLIENT_ID_RES, "string", context.packageName)
+    if (resId == 0) return null
+    return context.getString(resId).takeIf { it.isNotBlank() }
+}
 
 tailrec fun Context?.findActivity(): Activity? = when (this) {
     is Activity -> this
@@ -42,7 +48,10 @@ suspend fun attemptAutoSignIn(
 ): FirebaseUser? {
     auth.currentUser?.let { return it }
     val activity = context.findActivity() ?: return null
-    val webClientId = context.getString(R.string.default_web_client_id)
+    val webClientId = resolveWebClientId(context) ?: run {
+        Log.w(AUTH_TAG, "default_web_client_id resource not found; skipping silent sign-in.")
+        return null
+    }
     val credentialManager = CredentialManager.create(activity)
     val option = GetGoogleIdOption.Builder()
         .setServerClientId(webClientId)
@@ -76,7 +85,10 @@ suspend fun onGoogleSignInClicked(
 ): Result<FirebaseUser> {
     val activity = context.findActivity()
         ?: return Result.failure(IllegalStateException("Unable to open sign-in without an Activity context."))
-    val webClientId = context.getString(R.string.default_web_client_id)
+    val webClientId = resolveWebClientId(context)
+        ?: return Result.failure(
+            IllegalStateException("Google Sign-In is not configured. Add app/google-services.json and rebuild.")
+        )
     val credentialManager = CredentialManager.create(activity)
     val option = GetSignInWithGoogleOption.Builder(webClientId).build()
     val request = GetCredentialRequest.Builder()
