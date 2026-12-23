@@ -386,6 +386,7 @@ fun PrivacySecurityScreen(
             SettingsHeader("Privacy & Security", "Account sync, permissions, Keystore vault, and private mode.", onBack)
         }
         item {
+            val isSignedIn = viewModel.userId.isNotBlank()
             StudioCard {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
@@ -404,7 +405,7 @@ fun PrivacySecurityScreen(
                     }
                     StatusPill(
                         label = cloudStatus.uppercase(),
-                        accentColor = if (cloudStatus.equals("Synced", ignoreCase = true) || cloudStatus.equals("Connected", ignoreCase = true)) {
+                        accentColor = if (isSignedIn && (cloudStatus.equals("Synced", ignoreCase = true) || cloudStatus.equals("Connected", ignoreCase = true))) {
                             EmeraldVerified
                         } else {
                             AmberCaution
@@ -412,42 +413,55 @@ fun PrivacySecurityScreen(
                     )
                 }
                 Spacer(Modifier.height(6.dp))
-                Text(
-                    viewModel.currentUserDisplayName.ifBlank { "Google Account" },
-                    style = MaterialTheme.typography.bodyLarge,
-                    color = TextPrimary
-                )
-                Text(
-                    viewModel.currentUserEmail.ifBlank { "Signed in" },
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = TextSecondary
-                )
-                Spacer(Modifier.height(6.dp))
-                Text(
-                    "Cloud workspace: $cloudTaskCount task(s), $cloudExclusionCount exclusion(s). BYOK API keys are never uploaded.",
-                    style = MaterialTheme.typography.labelSmall,
-                    color = TextSecondary
-                )
-                Spacer(Modifier.height(10.dp))
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Button(
-                        onClick = { viewModel.syncNow() },
-                        modifier = Modifier.height(48.dp).testTag("sync_now_button"),
-                        colors = ButtonDefaults.buttonColors(containerColor = ElectricCyan, contentColor = Color(0xFF001F26))
-                    ) {
-                        Icon(Icons.Rounded.Sync, contentDescription = null, modifier = Modifier.size(18.dp))
-                        Spacer(Modifier.width(6.dp))
-                        Text("Sync Now")
+                if (isSignedIn) {
+                    Text(
+                        viewModel.currentUserDisplayName.ifBlank { "Google Account" },
+                        style = MaterialTheme.typography.bodyLarge,
+                        color = TextPrimary
+                    )
+                    Text(
+                        viewModel.currentUserEmail.ifBlank { "Signed in" },
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = TextSecondary
+                    )
+                    Spacer(Modifier.height(6.dp))
+                    Text(
+                        "Cloud workspace: $cloudTaskCount task(s), $cloudExclusionCount exclusion(s). BYOK API keys are never uploaded.",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = TextSecondary
+                    )
+                    Spacer(Modifier.height(10.dp))
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Button(
+                            onClick = { viewModel.syncNow() },
+                            modifier = Modifier.height(48.dp).testTag("sync_now_button"),
+                            colors = ButtonDefaults.buttonColors(containerColor = ElectricCyan, contentColor = Color(0xFF001F26))
+                        ) {
+                            Icon(Icons.Rounded.Sync, contentDescription = null, modifier = Modifier.size(18.dp))
+                            Spacer(Modifier.width(6.dp))
+                            Text("Sync Now")
+                        }
+                        OutlinedButton(
+                            onClick = onSignOut,
+                            modifier = Modifier.height(48.dp).testTag("sign_out_button"),
+                            border = BorderStroke(1.dp, HairlineBorder)
+                        ) {
+                            Icon(Icons.AutoMirrored.Rounded.Logout, contentDescription = null, tint = TextPrimary, modifier = Modifier.size(18.dp))
+                            Spacer(Modifier.width(6.dp))
+                            Text("Sign Out", color = TextPrimary)
+                        }
                     }
-                    OutlinedButton(
-                        onClick = onSignOut,
-                        modifier = Modifier.height(48.dp).testTag("sign_out_button"),
-                        border = BorderStroke(1.dp, HairlineBorder)
-                    ) {
-                        Icon(Icons.AutoMirrored.Rounded.Logout, contentDescription = null, tint = TextPrimary, modifier = Modifier.size(18.dp))
-                        Spacer(Modifier.width(6.dp))
-                        Text("Sign Out", color = TextPrimary)
-                    }
+                } else {
+                    Text(
+                        "Local Studio Mode",
+                        style = MaterialTheme.typography.bodyLarge,
+                        color = TextPrimary
+                    )
+                    Text(
+                        "Firebase cloud sync and built-in Gemini are not bundled in this build. Local history, Demo Mode, and BYOK providers work offline without signing in.",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = TextSecondary
+                    )
                 }
             }
         }

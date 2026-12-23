@@ -113,7 +113,7 @@ fun HubScreen(
                 title = "Privacy & Security",
                 subtitle = "Account sync, permissions matrix, Private Mode, retention & Keystore vault",
                 badgeLabel = if (settings.privateMode) "PRIVATE • $cloudStatus" else cloudStatus.uppercase(),
-                badgeColor = if (settings.privateMode) AmberCaution else EmeraldVerified,
+                badgeColor = if (settings.privateMode || cloudStatus.equals("Local Only", ignoreCase = true)) AmberCaution else EmeraldVerified,
                 icon = Icons.Rounded.Security,
                 testTag = "hub_privacy_tile",
                 onClick = onOpenPrivacy

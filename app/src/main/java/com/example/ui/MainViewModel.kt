@@ -27,6 +27,7 @@ import com.example.core.model.SupportedLanguage
 import com.example.core.model.VoiceInputMode
 import com.example.core.screen.ScreenCaptureHub
 import com.example.core.screen.ScreenCaptureService
+import com.google.firebase.FirebaseApp
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -501,7 +502,11 @@ class MainViewModel(
         ): ViewModelProvider.Factory = object : ViewModelProvider.Factory {
             @Suppress("UNCHECKED_CAST")
             override fun <T : ViewModel> create(modelClass: Class<T>): T {
-                val cloudRepository = runCatching { FreefallCloudRepository.create(application) }.getOrNull()
+                val cloudRepository = if (userId.isNotBlank() && FirebaseApp.getApps(application).isNotEmpty()) {
+                    runCatching { FreefallCloudRepository.create(application) }.getOrNull()
+                } else {
+                    null
+                }
                 return MainViewModel(
                     application = application,
                     userId = userId,

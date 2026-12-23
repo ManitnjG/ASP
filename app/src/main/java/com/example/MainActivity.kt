@@ -86,6 +86,7 @@ import com.example.ui.theme.GraphiteSurface
 import com.example.ui.theme.ObsidianBg
 import com.example.ui.theme.TextSecondary
 import com.google.firebase.Firebase
+import com.google.firebase.FirebaseApp
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.auth.auth
 import kotlinx.coroutines.launch
@@ -138,8 +139,37 @@ class MainActivity : ComponentActivity() {
 private fun FreefallAuthGate() {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
-    val auth = remember { Firebase.auth }
-    var currentUser by remember { mutableStateOf(auth.currentUser) }
+    val auth = remember(context) {
+        if (FirebaseApp.getApps(context).isNotEmpty()) {
+            runCatching { Firebase.auth }.getOrNull()
+        } else {
+            null
+        }
+    }
+
+    if (auth == null) {
+        // Firebase is not bundled in this APK (e.g. CI build without google-services.json).
+        // Launch cleanly into Local Studio Mode instead of crashing with IllegalStateException.
+        key("local_mode") {
+            val app = context.applicationContext as android.app.Application
+            val vm: MainViewModel = viewModel(
+                key = "local_mode",
+                factory = MainViewModel.factory(
+                    application = app,
+                    userId = "",
+                    email = "",
+                    displayName = ""
+                )
+            )
+            FreefallApp(
+                viewModel = vm,
+                onSignOut = {}
+            )
+        }
+        return
+    }
+
+    var currentUser by remember(auth) { mutableStateOf(auth.currentUser) }
     var isSigningIn by remember { mutableStateOf(false) }
     var authError by remember { mutableStateOf<String?>(null) }
 
@@ -151,7 +181,7 @@ private fun FreefallAuthGate() {
         onDispose { auth.removeAuthStateListener(listener) }
     }
 
-    LaunchedEffect(Unit) {
+    LaunchedEffect(auth) {
         if (currentUser == null) {
             isSigningIn = true
             attemptAutoSignIn(context, auth)

@@ -242,6 +242,15 @@ class GeminiBuiltInProvider(
             emit(AiStreamChunk("", UsageMetrics(latencyMs = System.currentTimeMillis() - startMs)))
         } catch (e: CancellationException) {
             throw e
+        } catch (e: IllegalStateException) {
+            val msg = e.message.orEmpty()
+            if (msg.contains("FirebaseApp", ignoreCase = true) || msg.contains("not initialized", ignoreCase = true)) {
+                throw IllegalStateException(
+                    "Built-in Gemini requires Firebase configuration (google-services.json). Use Run Demo or switch to a BYOK provider in AI Models.",
+                    e
+                )
+            }
+            throw e
         } finally {
             bitmap?.recycle()
         }
@@ -296,9 +305,17 @@ class GeminiBuiltInProvider(
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
+            val raw = e.message.orEmpty()
+            val message = if (e is IllegalStateException &&
+                (raw.contains("FirebaseApp", ignoreCase = true) || raw.contains("not initialized", ignoreCase = true))
+            ) {
+                "Firebase is not bundled in this build (google-services.json missing). Use Demo Mode or a BYOK provider."
+            } else {
+                e.localizedMessage ?: "Firebase AI Logic connection failed."
+            }
             ProviderTestResult(
                 ok = false,
-                message = e.localizedMessage ?: "Firebase AI Logic connection failed.",
+                message = message,
                 latencyMs = System.currentTimeMillis() - start
             )
         }

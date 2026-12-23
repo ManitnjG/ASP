@@ -170,6 +170,8 @@ fun HomeScreen(
                                     AmberCaution
                                 }
                             )
+                        } else {
+                            StatusPill(label = "LOCAL MODE", accentColor = AmberCaution)
                         }
                     }
                     Text(
