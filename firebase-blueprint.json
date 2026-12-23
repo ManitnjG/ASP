@@ -1,0 +1,161 @@
+{
+  "entities": {
+    "CloudTask": {
+      "title": "CloudTask",
+      "description": "Synced Freefall automation task metadata scoped to an authenticated user. Never contains raw API keys or passwords.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Owner Firebase Auth UID."
+        },
+        "prompt": {
+          "type": "string",
+          "description": "Sanitized user goal prompt."
+        },
+        "providerId": {
+          "type": "string",
+          "description": "AI provider identifier used for planning."
+        },
+        "modelName": {
+          "type": "string",
+          "description": "Model identifier used for planning."
+        },
+        "executionMode": {
+          "type": "string",
+          "enum": ["GUIDE", "DRY_RUN", "BACKGROUND", "DRIVE"],
+          "description": "Execution mode enforced during task run."
+        },
+        "status": {
+          "type": "string",
+          "enum": ["RUNNING", "COMPLETED", "FAILED", "CANCELLED", "AWAITING_CONFIRMATION"],
+          "description": "Current task lifecycle status."
+        },
+        "summary": {
+          "type": "string",
+          "description": "Concise task completion or failure summary."
+        },
+        "simulated": {
+          "type": "boolean",
+          "description": "Whether the run used offline Demo simulation."
+        },
+        "totalTokens": {
+          "type": "integer",
+          "description": "Total token count reported by provider."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp written via FieldValue.serverTimestamp()."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp written via FieldValue.serverTimestamp()."
+        }
+      },
+      "required": ["userId", "prompt", "providerId", "modelName", "executionMode", "status", "simulated", "totalTokens", "createdAt", "updatedAt"]
+    },
+    "CloudExclusion": {
+      "title": "CloudExclusion",
+      "description": "Per-user excluded app rule for screen capture privacy masking.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Owner Firebase Auth UID."
+        },
+        "packageName": {
+          "type": "string",
+          "description": "Android application package name."
+        },
+        "appLabel": {
+          "type": "string",
+          "description": "Human-readable app label."
+        },
+        "excludeCapture": {
+          "type": "boolean",
+          "description": "Skip screen capture frames when app is foreground."
+        },
+        "maskContent": {
+          "type": "boolean",
+          "description": "Mask UI node text when app is foreground."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp written via FieldValue.serverTimestamp()."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp written via FieldValue.serverTimestamp()."
+        }
+      },
+      "required": ["userId", "packageName", "appLabel", "excludeCapture", "maskContent", "createdAt", "updatedAt"]
+    },
+    "CloudPreferences": {
+      "title": "CloudPreferences",
+      "description": "Non-secret Freefall preferences synced per user.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Owner Firebase Auth UID."
+        },
+        "executionMode": {
+          "type": "string",
+          "enum": ["GUIDE", "DRY_RUN", "BACKGROUND", "DRIVE"],
+          "description": "Preferred default execution mode."
+        },
+        "languageCode": {
+          "type": "string",
+          "enum": ["en", "ta", "hi", "te", "ml", "kn"],
+          "description": "Preferred voice language code."
+        },
+        "voiceInputMode": {
+          "type": "string",
+          "enum": ["TAP_TO_TALK", "HOLD_TO_TALK", "PUSH_TO_TALK", "LIVE_CONTINUOUS"],
+          "description": "Preferred voice interaction style."
+        },
+        "ttsEnabled": {
+          "type": "boolean",
+          "description": "Whether spoken responses are enabled."
+        },
+        "privateMode": {
+          "type": "boolean",
+          "description": "Whether private screen masking is enabled."
+        },
+        "retentionDays": {
+          "type": "integer",
+          "description": "Local history retention days."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp written via FieldValue.serverTimestamp()."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp written via FieldValue.serverTimestamp()."
+        }
+      },
+      "required": ["userId", "executionMode", "languageCode", "voiceInputMode", "ttsEnabled", "privateMode", "retentionDays", "createdAt", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}/tasks/{taskId}": {
+      "schema": { "$ref": "#/entities/CloudTask" },
+      "description": "Per-user synced Freefall automation task history."
+    },
+    "/users/{userId}/exclusions/{exclusionId}": {
+      "schema": { "$ref": "#/entities/CloudExclusion" },
+      "description": "Per-user app privacy exclusion rules."
+    },
+    "/users/{userId}/preferences/{prefId}": {
+      "schema": { "$ref": "#/entities/CloudPreferences" },
+      "description": "Per-user non-secret Freefall preferences (e.g. default)."
+    }
+  }
+}

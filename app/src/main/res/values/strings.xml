@@ -1,0 +1,5 @@
+<resources>
+    <string name="app_name">Freefall</string>
+    <string name="accessibility_service_label">Freefall Automation</string>
+    <string name="accessibility_service_description">Executes user-approved taps, scrolls, swipes, and text input requested through Freefall voice and screen commands. Password fields are automatically redacted.</string>
+</resources>

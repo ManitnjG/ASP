@@ -1,0 +1,6 @@
+{
+  "name": "Freefall",
+  "description": "Native Android AI voice-and-screen automation agent with dual-model planning, safety gates, built-in Gemini, and optional BYOK providers.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
